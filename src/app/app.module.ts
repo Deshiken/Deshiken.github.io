@@ -11,12 +11,12 @@ import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
 @NgModule({
   declarations: [
-    AppComponent,
     HomePageComponent,
     AboutComponent,
   ],
   imports: [
     BrowserModule,
+    AppComponent,
     AppRoutingModule,
     BrowserAnimationsModule,
     NgOptimizedImage,

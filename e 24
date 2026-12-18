@@ -1,0 +1,68 @@
+[4mAMPLIFYGEN3[24m()                                                    [4mAMPLIFYGEN3[24m()
+
+[1mNAME[0m
+       amplifygen3 -
+
+[1mDESCRIPTION[0m
+       Build, deploy, and manage web apps on Amplify.
+
+       To  get  started,  run [1maws amplifygen3 create [22min your app directory. It
+       creates the app and its IAM roles, and  writes  an  amplify.jsonc  file
+       with  the  app  settings. Then run [1maws amplifygen3 deploy [22mto deploy the
+       app, by default the app gets deployed to the preview environment.
+
+[1mSYNOPSIS[0m
+          amplifygen3
+
+[1mOPTIONS[0m
+       [4mNone[0m
+
+[1mAVAILABLE COMMANDS[0m
+       +o access-control - Manage app access control and identity-provider con-
+         fig.
+
+       +o app - Manage the cloud app itself (get, list, edit, delete).
+
+       +o backend - Work with a cloud environment's backend (keys, seed).
+
+       +o branch - Inspect and delete an environment's backend branches.
+
+       +o cache - Purge or revalidate the app CDN cache.
+
+       +o create - Create the cloud app and  its  amplify.jsonc  (cloud,  needs
+         credentials).
+
+       +o db - Query, inspect and connect to a cloud backend database.
+
+       +o deploy - Deploy the app frontend and/or backend to the cloud.
+
+       +o deployment - Inspect and control cloud deployments.
+
+       +o domain - Manage custom domains for the app.
+
+       +o env - Manage app environments.
+
+       +o integration  -  Manage  backend integrations (S3, DSQL, Bedrock, cus-
+         tom).
+
+       +o local - Run and manage the app on a local dev stack, offline, no cre-
+         dentials (init, run, migrations).
+
+       +o logs - Fetch cloud app and deployment logs.
+
+       +o logs-config - Manage logs configuration.
+
+       +o migration - List applied vs. pending cloud backend migrations.
+
+       +o network - Manage private network connectivity for the backend.
+
+       +o rollback - Roll back a cloud deployment to a previous version.
+
+       +o telemetry - Turn anonymous usage data collection on or off.
+
+       +o templates - Scaffold and validate auth email templates (local  files,
+         no credentials).
+
+       +o var - Manage environment variables for the app.
+
+                                                                 [4mAMPLIFYGEN3[24m()

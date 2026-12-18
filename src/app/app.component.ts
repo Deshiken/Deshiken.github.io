@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
-import { ActivatedRoute, ChildrenOutletContexts, Router } from '@angular/router';
+import { ActivatedRoute, ChildrenOutletContexts, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SlideInOutAnimation } from './shared/animations/slideInOutAnimation';
+import { AmplifyAuthenticatorModule } from '@aws-amplify/ui-angular';
 
 @Component({
     selector: 'app-root',
@@ -9,7 +10,12 @@ import { SlideInOutAnimation } from './shared/animations/slideInOutAnimation';
     animations: [
         SlideInOutAnimation
     ],
-    standalone: false
+    standalone: true,
+    imports: [
+      AmplifyAuthenticatorModule,
+      RouterLink,
+      RouterOutlet
+    ]
 })
 export class AppComponent {
   title = 'board-game-helper';
