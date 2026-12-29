@@ -1,0 +1,39 @@
+<div class="container py-4" style="max-width: 420px">
+  <h1 class="h3 mb-3">{{ mode() === 'signIn' ? 'Sign in' : 'Create an account' }}</h1>
+
+  @if (!auth.enabled) {
+    <div class="alert alert-warning">
+      Sign-in isn't available in this build. Start the app with <code>aws amplifygen3 local run</code>.
+    </div>
+  } @else {
+    @if (info()) { <div class="alert alert-info">{{ info() }}</div> }
+    @if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+    <form (ngSubmit)="submit()" #f="ngForm">
+      @if (mode() === 'signUp') {
+        <div class="mb-3">
+          <label class="form-label" for="name">Name</label>
+          <input class="form-control" id="name" name="name" [(ngModel)]="name" autocomplete="name">
+        </div>
+      }
+      <div class="mb-3">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" required
+               [(ngModel)]="email" autocomplete="email">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" required minlength="8"
+               [(ngModel)]="password"
+               [attr.autocomplete]="mode() === 'signIn' ? 'current-password' : 'new-password'">
+      </div>
+      <button class="btn btn-primary w-100" type="submit" [disabled]="busy() || f.invalid">
+        {{ busy() ? 'Please wait…' : (mode() === 'signIn' ? 'Sign in' : 'Sign up') }}
+      </button>
+    </form>
+
+    <button class="btn btn-link w-100 mt-2" type="button" (click)="toggleMode()">
+      {{ mode() === 'signIn' ? 'Need an account? Sign up' : 'Have an account? Sign in' }}
+    </button>
+  }
+</div>

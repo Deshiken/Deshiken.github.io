@@ -1,5 +1,7 @@
 {
   "name": "board-game-helper",
+  // Angular routes in the browser: serve index.html for deep links like /sign-in
+  "spa_fallback": "/index.html",
   "env": {
     "production": {},
     "preview": {}
@@ -8,5 +10,13 @@
     "install": "npm ci",
     "build": "npm run build",
     "output_directory": "docs/browser"
+  },
+  "backend": {
+    "auth": {
+      "appName": "board-game-helper",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
   }
 }

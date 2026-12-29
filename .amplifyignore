@@ -1,0 +1,8 @@
+# Kept out of `aws amplifygen3 deploy` source uploads
+.angular/
+.secrets/
+amplify.local.json
+docs/
+.vscode/
+npm-debug.log
+src/environments/backend-env.ts

@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute, ChildrenOutletContexts, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SlideInOutAnimation } from './shared/animations/slideInOutAnimation';
-import { AmplifyAuthenticatorModule } from '@aws-amplify/ui-angular';
+import { AuthService } from './shared/services/auth.service';
 
 @Component({
     selector: 'app-root',
@@ -12,13 +12,13 @@ import { AmplifyAuthenticatorModule } from '@aws-amplify/ui-angular';
     ],
     standalone: true,
     imports: [
-      AmplifyAuthenticatorModule,
       RouterLink,
       RouterOutlet
     ]
 })
 export class AppComponent {
   title = 'board-game-helper';
+  readonly auth = inject(AuthService);
   
   constructor (
     public router: Router,
@@ -28,6 +28,11 @@ export class AppComponent {
 
   /* Returns the animation property's value set in the data from a routing.module
       Ex: data{ animation: 'slideInOutAnimation'} */
+  async signOut() {
+    await this.auth.signOut();
+    await this.router.navigateByUrl('/');
+  }
+
   getRouteAnimationData() {
     const animation =  this.contexts.getContext('primary')?.route?.snapshot?.data?.['animation'];
     return animation;

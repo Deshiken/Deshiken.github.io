@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AboutComponent } from './about/about.component';
 import { HomePageComponent } from './home-page/home-page.component';
+import { SignInComponent } from './sign-in/sign-in.component';
 import { TinyEpicDungeonsHomeComponent } from './tiny-epic-dungeons/tiny-epic-dungeons-home/tiny-epic-dungeons-home.component';
 
 const routes: Routes = [
@@ -17,6 +18,10 @@ const routes: Routes = [
   {
     path: 'about',
     component: AboutComponent,
+  },
+  {
+    path: 'sign-in',
+    component: SignInComponent,
   },
   { 
     path: 'tools', 
