@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { verifyUser } from './auth.mjs';
 import { BggError, fetchGameDetails, fetchOwnedGames, lookupGame } from './bgg.mjs';
+import { clientIp, createRateLimiter } from './rate-limit.mjs';
 import { isIndexedGame, searchGames } from './search.mjs';
 
 const host = process.env.HOST ?? '127.0.0.1';
@@ -18,6 +19,8 @@ const IMPORT_COOLDOWN_MS = 30_000;
 const lastImportByUser = new Map();
 const ADD_COOLDOWN_MS = 2_000;
 const lastAddByUser = new Map();
+// Search runs as people type, so allow a burst, then one search a second.
+const searchWait = createRateLimiter({ burst: 60, perSecond: 1 });
 
 function config() {
   return {
@@ -27,8 +30,8 @@ function config() {
   };
 }
 
-function send(response, status, body) {
-  response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+function send(response, status, body, headers = {}) {
+  response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
   response.end(JSON.stringify(body));
 }
 
@@ -93,7 +96,11 @@ async function handleImport(request, response) {
 }
 
 // Public: the tier list works without an account.
-async function handleSearch(response, url) {
+async function handleSearch(request, response, url) {
+  const wait = searchWait(clientIp(request));
+  if (wait > 0) {
+    return send(response, 429, { error: 'Too many searches. Please wait a few seconds and try again.' }, { 'retry-after': String(wait) });
+  }
   const q = (url.searchParams.get('q') ?? '').slice(0, 100);
   try {
     return send(response, 200, { results: await searchGames(q, 10) });
@@ -192,7 +199,7 @@ const server = createServer(async (request, response) => {
     }
     if (path === '/api/bgg/search') {
       if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
-      return await handleSearch(response, url);
+      return await handleSearch(request, response, url);
     }
     if (path === '/api/bgg/game') {
       if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
