@@ -21,6 +21,9 @@ const ADD_COOLDOWN_MS = 2_000;
 const lastAddByUser = new Map();
 // Search runs as people type, so allow a burst, then one search a second.
 const searchWait = createRateLimiter({ burst: 60, perSecond: 1 });
+// One lookup per game added. Kept below lookupGame's limit for all visitors (60 a
+// minute), so one visitor can't use it up: at most 40 in any minute.
+const lookupWait = createRateLimiter({ burst: 20, perSecond: 1 / 3 });
 
 function config() {
   return {
@@ -111,7 +114,11 @@ async function handleSearch(request, response, url) {
 }
 
 // Public, like search: name and image of one indexed game, for a tier list card.
-async function handleGame(response, url) {
+async function handleGame(request, response, url) {
+  const wait = lookupWait(clientIp(request));
+  if (wait > 0) {
+    return send(response, 429, { error: 'Too many games added at once. Please wait a few seconds and try again.' }, { 'retry-after': String(wait) });
+  }
   const { bggToken } = config();
   if (!bggToken) return send(response, 503, { error: 'Adding games is not available right now.' });
 
@@ -203,7 +210,7 @@ const server = createServer(async (request, response) => {
     }
     if (path === '/api/bgg/game') {
       if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
-      return await handleGame(response, url);
+      return await handleGame(request, response, url);
     }
     if (path === '/api/bgg/add') {
       if (request.method !== 'POST') return send(response, 405, { error: 'Method not allowed.' });
