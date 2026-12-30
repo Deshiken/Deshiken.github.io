@@ -47,6 +47,12 @@ export class UserGamesService {
     return (data ?? []) as UserGame[];
   }
 
+  /** Removes one game from the user's list (row-level security limits it to their own rows). */
+  async remove(bggId: number): Promise<void> {
+    const { error } = await this.backend.require().from('user_games').delete().eq('bgg_id', bggId);
+    if (error) throw error;
+  }
+
   /** Imports the owned base games of a BGG user via our /api server (it holds the BGG token). */
   importFromBgg(bggUsername: string): Promise<ImportResult> {
     return this.callApi<ImportResult>('/api/bgg/import', { method: 'POST', body: { username: bggUsername } });

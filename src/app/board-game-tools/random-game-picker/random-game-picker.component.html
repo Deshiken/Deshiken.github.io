@@ -7,7 +7,18 @@
     When you're ready, click the "Pick a Random Game" button to get a suggestion for your next game night!
   </p>
 
-  <button class="btn btn-primary" (click)="pickRandomGame()">Pick a Random Game</button>
+  @if (!auth.isSignedIn()) {
+    @if (auth.enabled) {
+      <div class="alert alert-info"><a routerLink="/sign-in">Sign in</a> to pick from your games.</div>
+    }
+  } @else if (allGames()?.length === 0) {
+    <div class="alert alert-info">You don't have any games yet. Add or import some on <a routerLink="/tools/my-games">My Games</a>.</div>
+  }
+  @if (loadError()) {
+    <div class="alert alert-warning">{{ loadError() }}</div>
+  }
+
+  <button class="btn btn-primary" (click)="pickRandomGame()" [disabled]="gameList.length === 0">Pick a Random Game</button>
 
   <!-- Game Filters -->
   <div class="accordion mt-2 mb-2" id="accordionExample">
@@ -30,22 +41,25 @@
             }
           </select>
           
-          <!-- Game Type Filter -->
-          <div class="mb-2">
-            <label for="gameTypeFilter" class="form-label">Game Type</label>
-            <select (change)="addGameTypeFilter($event)" class="form-select mb-1" id="gameTypeFilter">
-              <option value="">Choose One</option>
-              @for (gameType of GameType | keyvalue; track gameType.value; let i = $index) {
-                <option [value]="gameType.value">{{gameType.value}}</option>
+          <!-- Category and Mechanism Filters (from the user's games) -->
+          @for (filter of tagFilters; track filter.kind) {
+            <div class="mb-2">
+              <label [for]="filter.kind + 'Filter'" class="form-label">{{ filter.label }}</label>
+              <select (change)="addFilter(filter.kind, $event)" class="form-select mb-1" [id]="filter.kind + 'Filter'">
+                <option value="">Choose One</option>
+                @for (option of optionsFor(filter.kind); track option) {
+                  <option [value]="option">{{ option }}</option>
+                }
+              </select>
+              @for (value of filterOptions[filter.kind]; track value) {
+                <span class="badge bg-primary me-1">
+                  {{ value }}
+                  <i class="bi bi-x-circle ms-1" role="button" [attr.aria-label]="'Remove ' + value"
+                     (click)="removeFilter(filter.kind, value)"></i>
+                </span>
               }
-            </select>
-            @for (gameType of filterOptions.gameType; track gameType; let i = $index) {
-              <span class="badge bg-primary me-1">
-                {{gameType}}
-                <i class="bi bi-x-circle ms-1" (click)="removeGameTypeFilter(gameType)"></i>
-              </span>
-            }
-          </div>
+            </div>
+          }
 
           <!-- Number of Players Filter -->
           <div class="mb-2">
@@ -82,7 +96,7 @@
   </div>
 
   <ul>
-    @for (game of gameList; track game.name; let i = $index) {
+    @for (game of gameList; track game.bggId; let i = $index) {
       <li class="mb-1">
         {{game.name}}
         <button class="btn btn-outline-primary btn-sm" (click)="gameList.splice(i, 1)">
