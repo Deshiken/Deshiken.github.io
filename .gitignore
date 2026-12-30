@@ -53,3 +53,6 @@ Thumbs.db
 
 # Gen 3 adapter output
 /.amplify/
+
+# BGG search index (BGG data: never commit; lives in the private S3 data bucket)
+/.bgg-index/

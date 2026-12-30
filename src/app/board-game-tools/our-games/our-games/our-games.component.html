@@ -4,12 +4,11 @@
 
   <p>Here are the games you have added to your collection. You can view details about each game, including player count, game style, and length. Click on the BGG link to learn more about the game on BoardGameGeek.</p>
 
-  <button class="btn btn-primary m-2">Add Game</button>
-
   @if (auth.isSignedIn()) {
+    <button class="btn btn-primary m-2" (click)="openAddGame()">Add Game</button>
     <button class="btn btn-primary m-2" (click)="openImport()">Import BGG Games</button>
   } @else if (auth.enabled) {
-    <span class="text-muted m-2"><a routerLink="/sign-in">Sign in</a> to import your games from BoardGameGeek.</span>
+    <span class="text-muted m-2"><a routerLink="/sign-in">Sign in</a> to add games or import them from BoardGameGeek.</span>
   }
 
   <button class="btn btn-primary m-2">Save Game List</button>
@@ -18,7 +17,7 @@
     <div class="alert alert-warning">{{ loadError() }}</div>
   }
   @if (importedGames()) {
-    <p class="text-muted">Showing the games you imported from BoardGameGeek.</p>
+    <p class="text-muted">Showing your games.</p>
   }
 
   <div class="row d-flex justify-content-center">

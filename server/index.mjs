@@ -5,15 +5,19 @@
 // Environment:
 //   AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY  provided by Amplify / `local run`
 //   BGG_TOKEN  secret: `aws amplifygen3 var set BGG_TOKEN --secret`, or .secrets/bgg.env locally
+//   BGG_DATA_BUCKET_NAME/REGION  private bucket holding the game search index (S3 integration)
 import { createServer } from 'node:http';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { verifyUser } from './auth.mjs';
-import { BggError, fetchOwnedGames } from './bgg.mjs';
+import { BggError, fetchGameDetails, fetchOwnedGames } from './bgg.mjs';
+import { isIndexedGame, searchGames } from './search.mjs';
 
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3100);
 const IMPORT_COOLDOWN_MS = 30_000;
 const lastImportByUser = new Map();
+const ADD_COOLDOWN_MS = 2_000;
+const lastAddByUser = new Map();
 
 function config() {
   return {
@@ -88,8 +92,78 @@ async function handleImport(request, response) {
   return send(response, 200, { imported: rows.length });
 }
 
+async function handleSearch(request, response, url) {
+  const { backendUrl } = config();
+  if (!backendUrl) return send(response, 503, { error: 'Search is not available right now.' });
+  const user = await verifyUser(request.headers.authorization, backendUrl);
+  if (!user) return send(response, 401, { error: 'Please sign in to search games.' });
+  const q = (url.searchParams.get('q') ?? '').slice(0, 100);
+  try {
+    return send(response, 200, { results: await searchGames(q, 10) });
+  } catch (err) {
+    console.error('Game index unavailable:', err.message);
+    return send(response, 503, { error: 'Game search is not available right now. Please try again later.' });
+  }
+}
+
+async function handleAdd(request, response) {
+  const { backendUrl, publishableKey, bggToken } = config();
+  if (!backendUrl || !publishableKey || !bggToken) {
+    return send(response, 503, { error: 'Adding games is not available right now.' });
+  }
+  const user = await verifyUser(request.headers.authorization, backendUrl);
+  if (!user) return send(response, 401, { error: 'Please sign in to add games.' });
+
+  const { id } = await readJson(request);
+  const bggId = Number(id);
+  let indexed;
+  try {
+    indexed = Number.isInteger(bggId) && (await isIndexedGame(bggId));
+  } catch (err) {
+    console.error('Game index unavailable:', err.message);
+    return send(response, 503, { error: 'Adding games is not available right now. Please try again later.' });
+  }
+  if (!indexed) {
+    return send(response, 400, { error: 'Choose a game from the list.' });
+  }
+
+  const last = lastAddByUser.get(user.userId) ?? 0;
+  if (Date.now() - last < ADD_COOLDOWN_MS) {
+    return send(response, 429, { error: 'Please wait a moment before adding another game.' });
+  }
+  lastAddByUser.set(user.userId, Date.now());
+
+  // As the user, so row-level security applies to both the check and the write.
+  const backend = createClient(backendUrl, publishableKey, { webTokenProvider: () => user.token });
+  const existing = await backend.from('user_games').select('name').eq('bgg_id', bggId).maybeSingle();
+  if (existing.error) {
+    console.error('Checking for an existing game failed:', existing.error.message);
+    return send(response, 500, { error: 'The game could not be added. Please try again.' });
+  }
+  if (existing.data) {
+    return send(response, 200, { added: false, alreadyAdded: true, name: existing.data.name });
+  }
+
+  const [game] = await fetchGameDetails([bggId], bggToken);
+  if (!game) return send(response, 404, { error: 'BoardGameGeek has no details for that game.' });
+
+  const { error } = await backend.from('user_games').insert({
+    ...game, owner_id: user.userId, bgg_username: null, updated_at: new Date().toISOString(),
+  });
+  if (error?.code === '23505') {
+    // Added by a parallel request (e.g. a double click) since the check above.
+    return send(response, 200, { added: false, alreadyAdded: true, name: game.name });
+  }
+  if (error) {
+    console.error('Saving an added game failed:', error.message);
+    return send(response, 500, { error: 'The game could not be added. Please try again.' });
+  }
+  return send(response, 200, { added: true, name: game.name });
+}
+
 const server = createServer(async (request, response) => {
-  const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+  const url = new URL(request.url ?? '/', 'http://localhost');
+  const path = url.pathname;
   try {
     if (path === '/api/health' && request.method === 'GET') {
       const c = config();
@@ -98,6 +172,14 @@ const server = createServer(async (request, response) => {
     if (path === '/api/bgg/import') {
       if (request.method !== 'POST') return send(response, 405, { error: 'Method not allowed.' });
       return await handleImport(request, response);
+    }
+    if (path === '/api/bgg/search') {
+      if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
+      return await handleSearch(request, response, url);
+    }
+    if (path === '/api/bgg/add') {
+      if (request.method !== 'POST') return send(response, 405, { error: 'Method not allowed.' });
+      return await handleAdd(request, response);
     }
     return send(response, 404, { error: 'Not found.' });
   } catch (err) {

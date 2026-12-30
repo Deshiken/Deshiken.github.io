@@ -1,0 +1,45 @@
+<div class="modal-header">
+  <h2 class="modal-title h5">Add a game</h2>
+  <button type="button" class="btn-close" aria-label="Close" [disabled]="adding()" (click)="modal.dismiss()"></button>
+</div>
+<div class="modal-body">
+  <label class="form-label" for="gameSearch">Game name</label>
+  <input class="form-control" id="gameSearch" name="gameSearch" type="search" autocomplete="off"
+         placeholder="Start typing a game name…" maxlength="100"
+         role="combobox" aria-autocomplete="list" aria-controls="gameResults"
+         [attr.aria-expanded]="results().length > 0"
+         [attr.aria-activedescendant]="activeIndex() >= 0 ? 'game-result-' + activeIndex() : null"
+         [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown)="onKeydown($event)"
+         [disabled]="!!adding()">
+
+  @if (notice()) {
+    <div class="alert alert-info mt-3 mb-0">{{ notice() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger mt-3 mb-0">{{ error() }}</div>
+  }
+
+  @if (results().length) {
+    <ul class="list-group mt-2 results" id="gameResults" role="listbox" aria-label="Matching games">
+      @for (game of results(); track game.id; let i = $index) {
+        <li class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+            role="option" [id]="'game-result-' + i" [attr.aria-selected]="i === activeIndex()"
+            [class.active]="i === activeIndex()"
+            (mouseenter)="activeIndex.set(i)" (click)="select(game)">
+          <span>
+            {{ game.name }}
+            @if (game.year) { <small [class.text-muted]="i !== activeIndex()">({{ game.year }})</small> }
+          </span>
+          @if (adding()?.id === game.id) {
+            <span class="spinner-border spinner-border-sm" role="status" aria-label="Adding"></span>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (query.trim() && !searching() && !error()) {
+    <p class="text-muted mt-2 mb-0">No games match "{{ query.trim() }}".</p>
+  }
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" [disabled]="adding()" (click)="modal.dismiss()">Cancel</button>
+</div>

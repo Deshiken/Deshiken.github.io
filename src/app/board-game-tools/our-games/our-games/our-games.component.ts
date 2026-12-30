@@ -2,6 +2,7 @@ import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { AuthService } from '../../../shared/services/auth.service';
 import { UserGame, UserGamesService } from '../../../shared/services/user-games.service';
+import { AddGameModalComponent } from '../add-game-modal/add-game-modal.component';
 import { BggImportModalComponent } from '../bgg-import-modal/bgg-import-modal.component';
 import { Game, GameLength, gameData } from './our-games-data';
 
@@ -54,6 +55,14 @@ export class OurGamesComponent implements OnInit {
       this.loadError.set('Your imported games could not be loaded. Please refresh to try again.');
       console.error(e);
     }
+  }
+
+  openAddGame(): void {
+    const ref = this.modalService.open(AddGameModalComponent, { backdrop: 'static' });
+    ref.result.then(
+      result => { if (result?.added) void this.loadImportedGames(); },
+      () => { /* dismissed */ },
+    );
   }
 
   openImport(): void {

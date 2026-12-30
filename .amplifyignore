@@ -7,3 +7,4 @@ docs/
 npm-debug.log
 src/environments/backend-env.ts
 .amplify/
+.bgg-index/

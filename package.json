@@ -9,7 +9,7 @@
     "build": "npm run backend-env && export NODE_OPTIONS=--openssl-legacy-provider; ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "api": "node --env-file-if-exists=.secrets/bgg.env server/index.mjs"
+    "api": "BGG_INDEX_FILE=.bgg-index/bgg-games.tsv.gz node --env-file-if-exists=.secrets/bgg.env server/index.mjs"
   },
   "private": true,
   "dependencies": {
@@ -28,6 +28,7 @@
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/client-s3": "^3.1199.0",
     "@ng-bootstrap/ng-bootstrap": "^20.0.0",
     "@popperjs/core": "^2.11.6",
     "bootstrap": "^5.2.1",

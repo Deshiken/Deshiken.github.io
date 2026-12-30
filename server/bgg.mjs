@@ -98,7 +98,7 @@ function toGame(item) {
 }
 
 /** Details (players, time, categories, mechanics) for the given game ids. */
-async function fetchGameDetails(ids, token) {
+export async function fetchGameDetails(ids, token) {
   const games = [];
   for (let i = 0; i < ids.length; i += THING_BATCH_SIZE) {
     if (i > 0) await sleep(THING_BATCH_PAUSE_MS);

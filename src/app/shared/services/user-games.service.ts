@@ -15,6 +15,18 @@ export interface UserGame {
   mechanics: string[];
 }
 
+export interface GameSearchResult {
+  id: number;
+  name: string;
+  year: number | null;
+}
+
+export interface AddResult {
+  added: boolean;
+  alreadyAdded?: boolean;
+  name: string;
+}
+
 export interface ImportResult {
   imported: number;
   message?: string;
@@ -36,20 +48,41 @@ export class UserGamesService {
   }
 
   /** Imports the owned base games of a BGG user via our /api server (it holds the BGG token). */
-  async importFromBgg(bggUsername: string): Promise<ImportResult> {
+  importFromBgg(bggUsername: string): Promise<ImportResult> {
+    return this.callApi<ImportResult>('/api/bgg/import', { method: 'POST', body: { username: bggUsername } });
+  }
+
+  /** Up to 10 base games whose names match the query (searched on our server). */
+  async search(query: string, signal?: AbortSignal): Promise<GameSearchResult[]> {
+    const { results } = await this.callApi<{ results: GameSearchResult[] }>(
+      `/api/bgg/search?q=${encodeURIComponent(query)}`, { signal });
+    return results;
+  }
+
+  /** Adds one game (details fetched from BGG on our server) to the user's games. */
+  addGame(bggId: number): Promise<AddResult> {
+    return this.callApi<AddResult>('/api/bgg/add', { method: 'POST', body: { id: bggId } });
+  }
+
+  private async callApi<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
     const token = await this.auth.getToken();
     let response: Response;
     try {
-      response = await fetch('/api/bgg/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ username: bggUsername }),
+      response = await fetch(path, {
+        method: options.method ?? 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal: options.signal,
       });
-    } catch {
-      throw new Error('Could not reach the import service. Check your connection and try again.');
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      throw new Error('Could not reach the server. Check your connection and try again.');
     }
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error ?? `Import failed (${response.status}).`);
-    return body as ImportResult;
+    if (!response.ok) throw new Error(body.error ?? `Request failed (${response.status}).`);
+    return body as T;
   }
 }
