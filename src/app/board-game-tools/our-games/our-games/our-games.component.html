@@ -6,37 +6,52 @@
 
   <button class="btn btn-primary m-2">Add Game</button>
 
-  <button class="btn btn-primary m-2">Import BGG Games</button>
+  @if (auth.isSignedIn()) {
+    <button class="btn btn-primary m-2" (click)="openImport()">Import BGG Games</button>
+  } @else if (auth.enabled) {
+    <span class="text-muted m-2"><a routerLink="/sign-in">Sign in</a> to import your games from BoardGameGeek.</span>
+  }
 
   <button class="btn btn-primary m-2">Save Game List</button>
 
-  <!-- <p>Sort Options</p>
-  <select class="form-select w-auto"
-    (change)="sortOptionChangeEvent($event)">
-    <option
-      *ngFor="let option of sortOptions | keyvalue"
-      [ngValue]="option.value">{{option.value}}
-    </option>
-  </select> -->
+  @if (loadError()) {
+    <div class="alert alert-warning">{{ loadError() }}</div>
+  }
+  @if (importedGames()) {
+    <p class="text-muted">Showing the games you imported from BoardGameGeek.</p>
+  }
 
   <div class="row d-flex justify-content-center">
-    @for (game of gameData; track game) {
+    @for (game of games; track game) {
       <div class="card game-card card-shadow m-3 p-0">
         <div class="card-body">
           <p class="card-title h5">{{game.name}}</p>
-          <p class="card-text"><b>Player Count: </b>{{game.playerCount}}</p>
-          <p class="mb-0"><b>Game Style:</b></p>
-          @for (gameStyle of game.gameStyles; track gameStyle; let i = $index) {
-            <span class="card-text">
-              {{gameStyle}}@if (i + 1 != game.gameStyles.length) {
-              <span>, </span>
-            }
-          </span>
-        }
-        <p class="card-text"><b>Length: </b>{{game.length}}</p>
+          <p class="card-text"><b>Player Count: </b>{{playerCountText(game)}}</p>
+          @if (game.categories || game.mechanics) {
+            <details class="mb-2">
+              <summary><b>Categories</b> ({{ game.categories?.length ?? 0 }})</summary>
+              <span class="card-text">{{ game.categories?.length ? game.categories!.join(', ') : 'None listed' }}</span>
+            </details>
+            <details class="mb-2">
+              <summary><b>Mechanisms</b> ({{ game.mechanics?.length ?? 0 }})</summary>
+              <span class="card-text">{{ game.mechanics?.length ? game.mechanics!.join(', ') : 'None listed' }}</span>
+            </details>
+          } @else {
+            <p class="mb-0"><b>Game Style:</b></p>
+            @for (gameStyle of game.gameStyles; track gameStyle; let i = $index) {
+              <span class="card-text">
+                {{gameStyle}}@if (i + 1 != game.gameStyles.length) {
+                <span>, </span>
+              }
+            </span>
+          }
+          }
+        <p class="card-text"><b>Length: </b>{{game.length ?? 'Unknown'}}</p>
         <div class="d-flex justify-content-between align-items-center">
           <a class="card-link" href="{{game.bggLink}}" target="_blank">BGG Link</a>
-          <button class="btn btn-outline-primary btn-sm p-0" (click)="removeGame(game)">Remove</button>
+          @if (!importedGames()) {
+            <button class="btn btn-outline-primary btn-sm p-0" (click)="removeGame(game)">Remove</button>
+          }
         </div>
         @if (game.thumbnail) {
           <img [src]="game.thumbnail" class="card-img-bottom mt-2" alt="{{game.name}} thumbnail">

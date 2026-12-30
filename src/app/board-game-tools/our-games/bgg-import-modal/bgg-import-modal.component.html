@@ -1,0 +1,41 @@
+<div class="modal-header">
+  <h2 class="modal-title h5">Import from BoardGameGeek</h2>
+  <button type="button" class="btn-close" aria-label="Close" [disabled]="busy()" (click)="modal.dismiss()"></button>
+</div>
+
+@if (result(); as r) {
+  <div class="modal-body">
+    <div class="alert mb-0" [class.alert-success]="r.imported > 0" [class.alert-info]="r.imported === 0">
+      @if (r.imported > 0) {
+        Imported {{ r.imported }} game{{ r.imported === 1 ? '' : 's' }}.
+      } @else {
+        {{ r.message || 'No games were found to import.' }}
+      }
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-primary" (click)="done()">Done</button>
+  </div>
+} @else {
+  <form (ngSubmit)="submit()">
+    <div class="modal-body">
+      <p>Enter a BoardGameGeek username to import the base games they own. Expansions are skipped, and games already in your list are updated.</p>
+      <label class="form-label" for="bggUsername">BoardGameGeek username</label>
+      <input class="form-control" id="bggUsername" name="bggUsername" [(ngModel)]="username"
+             required maxlength="50" autocomplete="off" [disabled]="busy()">
+      @if (error()) {
+        <div class="alert alert-danger mt-3 mb-0">{{ error() }}</div>
+      }
+      @if (busy()) {
+        <div class="d-flex align-items-center mt-3 text-muted">
+          <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+          Importing… large collections can take up to a minute.
+        </div>
+      }
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="modal.dismiss()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy() || !username.trim()">Submit</button>
+    </div>
+  </form>
+}

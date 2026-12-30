@@ -8,8 +8,17 @@
   },
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build",
-    "output_directory": "docs/browser"
+    // Runs `npm run build` (Angular -> docs/browser), then packages server/ for /api
+    "build": "npx @aws-amplifygen3/adapter-nodejs build",
+    "output_directory": ".amplify"
+  },
+  // API server (server/index.mjs) on /api; everything else is the Angular build
+  "servers": {
+    "api": {
+      "entrypoint": "server/index.mjs",
+      "routes": ["/api"],
+      "static_directory": "docs/browser"
+    }
   },
   "backend": {
     "auth": {

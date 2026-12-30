@@ -6,3 +6,4 @@ docs/
 .vscode/
 npm-debug.log
 src/environments/backend-env.ts
+.amplify/

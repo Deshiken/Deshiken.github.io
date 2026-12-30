@@ -36,6 +36,13 @@ export class AuthService {
     if (data?.twoFactorRedirect) throw new Error('Two-factor sign-in is not supported yet.');
   }
 
+  /** A fresh JWT for the signed-in user, to authorize calls to our own /api server. */
+  async getToken(): Promise<string> {
+    const { data, error } = await this.backend.require().auth.token();
+    if (error || !data?.token) throw error ?? new Error('Please sign in again.');
+    return data.token;
+  }
+
   async signOut(): Promise<void> {
     const { error } = await this.backend.require().auth.signOut();
     if (error) throw error;

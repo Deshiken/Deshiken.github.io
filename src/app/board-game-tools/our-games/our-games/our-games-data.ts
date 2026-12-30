@@ -4,8 +4,12 @@ export interface Game {
     minimumNumberOfPlayers: number,
     maximumNumberOfPlayers: number
   },
-  length: GameLength
+  length?: GameLength
   gameStyles: Array<GameType>;
+  /** BoardGameGeek categories (imported games only). */
+  categories?: string[];
+  /** BoardGameGeek mechanics (imported games only). */
+  mechanics?: string[];
   thumbnail?: string;
   bggLink: string
 }

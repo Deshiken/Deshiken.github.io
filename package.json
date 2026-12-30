@@ -4,11 +4,12 @@
   "scripts": {
     "ng": "ng",
     "backend-env": "node scripts/write-backend-env.mjs",
-    "dev": "npm run backend-env && export NODE_OPTIONS=--openssl-legacy-provider; ng serve --port ${PORT:-4200}",
+    "dev": "npm run backend-env && (npm run api & export NODE_OPTIONS=--openssl-legacy-provider; ng serve --port ${PORT:-4200})",
     "start": "npm run dev",
     "build": "npm run backend-env && export NODE_OPTIONS=--openssl-legacy-provider; ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "api": "node --env-file-if-exists=.secrets/bgg.env server/index.mjs"
   },
   "private": true,
   "dependencies": {
@@ -31,8 +32,10 @@
     "@popperjs/core": "^2.11.6",
     "bootstrap": "^5.2.1",
     "bootstrap-icons": "^1.13.1",
+    "fast-xml-parser": "^5.12.2",
     "html-to-image": "^1.11.13",
     "interactjs": "^1.10.17",
+    "jose": "^6.3.1",
     "latest": "^0.2.0",
     "lodash-es": "^4.17.22",
     "rxjs": "~6.6.0",
@@ -43,6 +46,7 @@
     "@angular/cli": "^21.2.19",
     "@angular/compiler-cli": "^21.2.18",
     "@angular/localize": "^21.2.18",
+    "@aws-amplifygen3/adapter-nodejs": "^1.0.1",
     "@interactjs/types": "^1.10.17",
     "@types/bootstrap": "^5.2.6",
     "@types/jasmine": "~3.8.0",
