@@ -53,12 +53,12 @@
             @if (auth.isSignedIn()) {
               <li><span class="dropdown-item-text small text-muted">{{ auth.user()?.name || auth.user()?.email }}</span></li>
               <li><button class="dropdown-item" type="button" (click)="signOut()">Sign out</button></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" routerLink="/tools/my-games">My Games</a></li>
+              <li><a class="dropdown-item" routerLink="/tools/random-game-picker">Random Game</a></li>
             } @else {
               <li><a class="dropdown-item" routerLink="/sign-in">Sign in</a></li>
             }
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" routerLink="/tools/my-games">My Games</a></li>
-            <li><a class="dropdown-item" routerLink="/tools/random-game-picker">Random Game</a></li>
           </ul>
         </li>
       </ul>
