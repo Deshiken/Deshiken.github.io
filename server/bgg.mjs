@@ -116,3 +116,30 @@ export async function fetchOwnedGames(username, token) {
   const ids = await fetchOwnedGameIds(username, token);
   return ids.length ? fetchGameDetails(ids, token) : [];
 }
+
+const LOOKUP_CACHE_MAX = 5000;
+const LOOKUP_CACHE_MS = 24 * 60 * 60 * 1000;
+const LOOKUPS_PER_MINUTE = 60;   // across all visitors, to protect our BGG token
+const lookupCache = new Map();   // id -> { promise, expiresAt }, oldest first
+let recentLookups = [];          // start times of requests sent to BGG
+
+/** One game's id, name and thumbnail (null if BGG has no such game). Cached, so popular games rarely reach BGG. */
+export function lookupGame(id, token) {
+  const now = Date.now();
+  const cached = lookupCache.get(id);
+  if (cached && now < cached.expiresAt) return cached.promise;
+
+  recentLookups = recentLookups.filter(time => now - time < 60_000);
+  if (recentLookups.length >= LOOKUPS_PER_MINUTE) {
+    throw new BggError('Too many games are being looked up right now. Please try again in a minute.', 429);
+  }
+  recentLookups.push(now);
+
+  const promise = fetchGameDetails([id], token).then(([game]) =>
+    game ? { bgg_id: game.bgg_id, name: game.name, thumbnail: game.thumbnail } : null);
+  promise.catch(() => lookupCache.delete(id)); // retry failures next time
+  lookupCache.delete(id);
+  lookupCache.set(id, { promise, expiresAt: now + LOOKUP_CACHE_MS });
+  if (lookupCache.size > LOOKUP_CACHE_MAX) lookupCache.delete(lookupCache.keys().next().value);
+  return promise;
+}

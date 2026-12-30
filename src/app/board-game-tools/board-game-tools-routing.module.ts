@@ -82,6 +82,10 @@ const routes: Routes = [
     path: 'chess-clock',
     component: MultiplayerChessTimerComponent
   },
+  {
+    path: 'tier-list',
+    loadComponent: () => import('./tier-list/tier-list.component').then(m => m.TierListComponent)
+  },
 
 ];
 

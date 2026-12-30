@@ -9,7 +9,7 @@
 import { createServer } from 'node:http';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { verifyUser } from './auth.mjs';
-import { BggError, fetchGameDetails, fetchOwnedGames } from './bgg.mjs';
+import { BggError, fetchGameDetails, fetchOwnedGames, lookupGame } from './bgg.mjs';
 import { isIndexedGame, searchGames } from './search.mjs';
 
 const host = process.env.HOST ?? '127.0.0.1';
@@ -92,11 +92,8 @@ async function handleImport(request, response) {
   return send(response, 200, { imported: rows.length });
 }
 
-async function handleSearch(request, response, url) {
-  const { backendUrl } = config();
-  if (!backendUrl) return send(response, 503, { error: 'Search is not available right now.' });
-  const user = await verifyUser(request.headers.authorization, backendUrl);
-  if (!user) return send(response, 401, { error: 'Please sign in to search games.' });
+// Public: the tier list works without an account.
+async function handleSearch(response, url) {
   const q = (url.searchParams.get('q') ?? '').slice(0, 100);
   try {
     return send(response, 200, { results: await searchGames(q, 10) });
@@ -104,6 +101,26 @@ async function handleSearch(request, response, url) {
     console.error('Game index unavailable:', err.message);
     return send(response, 503, { error: 'Game search is not available right now. Please try again later.' });
   }
+}
+
+// Public, like search: name and image of one indexed game, for a tier list card.
+async function handleGame(response, url) {
+  const { bggToken } = config();
+  if (!bggToken) return send(response, 503, { error: 'Adding games is not available right now.' });
+
+  const bggId = Number(url.searchParams.get('id'));
+  let indexed;
+  try {
+    indexed = Number.isInteger(bggId) && (await isIndexedGame(bggId));
+  } catch (err) {
+    console.error('Game index unavailable:', err.message);
+    return send(response, 503, { error: 'Adding games is not available right now. Please try again later.' });
+  }
+  if (!indexed) return send(response, 400, { error: 'Choose a game from the list.' });
+
+  const game = await lookupGame(bggId, bggToken);
+  if (!game) return send(response, 404, { error: 'BoardGameGeek has no details for that game.' });
+  return send(response, 200, { game });
 }
 
 async function handleAdd(request, response) {
@@ -175,7 +192,11 @@ const server = createServer(async (request, response) => {
     }
     if (path === '/api/bgg/search') {
       if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
-      return await handleSearch(request, response, url);
+      return await handleSearch(response, url);
+    }
+    if (path === '/api/bgg/game') {
+      if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' });
+      return await handleGame(response, url);
     }
     if (path === '/api/bgg/add') {
       if (request.method !== 'POST') return send(response, 405, { error: 'Method not allowed.' });

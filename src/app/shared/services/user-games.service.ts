@@ -21,6 +21,9 @@ export interface GameSearchResult {
   year: number | null;
 }
 
+/** What a game card needs: BGG id, name and BGG image. */
+export type GameSummary = Pick<UserGame, 'bgg_id' | 'name' | 'thumbnail'>;
+
 export interface AddResult {
   added: boolean;
   alreadyAdded?: boolean;
@@ -58,11 +61,17 @@ export class UserGamesService {
     return this.callApi<ImportResult>('/api/bgg/import', { method: 'POST', body: { username: bggUsername } });
   }
 
-  /** Up to 10 base games whose names match the query (searched on our server). */
+  /** Up to 10 base games whose names match the query (searched on our server). Works signed out. */
   async search(query: string, signal?: AbortSignal): Promise<GameSearchResult[]> {
     const { results } = await this.callApi<{ results: GameSearchResult[] }>(
-      `/api/bgg/search?q=${encodeURIComponent(query)}`, { signal });
+      `/api/bgg/search?q=${encodeURIComponent(query)}`, { signal, anonymous: true });
     return results;
+  }
+
+  /** Name and image of any base game, without adding it to the user's games. Works signed out. */
+  async lookup(bggId: number): Promise<GameSummary> {
+    const { game } = await this.callApi<{ game: GameSummary }>(`/api/bgg/game?id=${bggId}`, { anonymous: true });
+    return game;
   }
 
   /** Adds one game (details fetched from BGG on our server) to the user's games. */
@@ -70,14 +79,17 @@ export class UserGamesService {
     return this.callApi<AddResult>('/api/bgg/add', { method: 'POST', body: { id: bggId } });
   }
 
-  private async callApi<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
-    const token = await this.auth.getToken();
+  private async callApi<T>(
+    path: string,
+    options: { method?: string; body?: unknown; signal?: AbortSignal; anonymous?: boolean } = {},
+  ): Promise<T> {
+    const token = options.anonymous ? null : await this.auth.getToken();
     let response: Response;
     try {
       response = await fetch(path, {
         method: options.method ?? 'GET',
         headers: {
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

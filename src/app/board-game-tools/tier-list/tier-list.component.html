@@ -1,0 +1,143 @@
+<div class="container pb-4">
+  <app-heading-with-back [title]="'Game Tier List'"></app-heading-with-back>
+
+  <p>Add games you own or any other board game, then drag the cards into tiers. On a touch screen, press and hold a card to drag it.
+    With a keyboard, focus a card and press S, A, B, C, D or E to place it, U to unrank it, or Delete to remove it.</p>
+
+  @if (!ready()) {
+    <p class="text-muted" role="status">Loading your tier list…</p>
+  } @else {
+    @if (listsError()) {
+      <div class="alert alert-warning">
+        Your saved tier lists could not be loaded.
+        <button type="button" class="btn btn-link alert-link p-0 align-baseline" (click)="loadLists()">Try again</button>
+      </div>
+    }
+    @if (listError()) {
+      <div class="alert alert-danger" role="alert">{{ listError() }}</div>
+    }
+
+    <div class="mb-3 list-name">
+      <label class="form-label" for="tierListName">Tier list name</label>
+      <input #nameInput class="form-control" id="tierListName" type="text" maxlength="100" autocomplete="off"
+             placeholder="e.g. Best two-player games" [ngModel]="name()" (ngModelChange)="rename($event)">
+    </div>
+
+    <div class="position-relative d-flex flex-wrap align-items-center gap-2 mb-3">
+      @if (auth.isSignedIn()) {
+        <button type="button" class="btn btn-primary" [disabled]="saving() || !dirty()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save Tier List' }}
+        </button>
+        @if (savedLists().length) {
+          <div class="dropdown">
+            <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static"
+                    aria-expanded="false" [disabled]="saving()">My Tier Lists</button>
+            <ul class="dropdown-menu saved-lists">
+              @for (list of savedLists(); track list.id) {
+                <li>
+                  <button type="button" class="dropdown-item" [class.active]="list.id === listId()"
+                          [attr.aria-current]="list.id === listId() ? 'true' : null" (click)="openSaved(list)">
+                    <span class="d-block text-truncate">{{ list.name }}</span>
+                    <small>Saved {{ list.updated_at | date: 'medium' }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        <button type="button" class="btn btn-outline-primary" [disabled]="saving()" (click)="startNew()">New Tier List</button>
+        @if (dirty() && isSaved()) {
+          <button type="button" class="btn btn-outline-primary" [disabled]="saving()" (click)="revert()">Discard Changes</button>
+        }
+      }
+      @if (gameCount()) {
+        <button type="button" class="btn btn-outline-danger" (click)="clearBoard()">Clear All</button>
+      }
+      <span class="text-muted small" role="status">
+        @if (auth.isSignedIn()) {
+          {{ dirty() ? 'Unsaved changes' : isSaved() ? 'Saved' : '' }}
+        } @else if (auth.enabled) {
+          <a routerLink="/sign-in">Sign in</a> to save your tier list to your account.
+        }
+      </span>
+    </div>
+
+    <div cdkDropListGroup class="tiers">
+      <!-- The cards stay inline: a drag inside a shared ng-template wouldn't find its drop list. -->
+      @for (row of rows; track row) {
+        <div class="tier-row" [class.unranked]="row === 'unranked'">
+          @if (row === 'unranked') {
+            <h2 class="h5 w-100">Not ranked yet</h2>
+          } @else {
+            <h2 class="tier-label" [class]="'tier-' + row" [attr.aria-label]="'Tier ' + row">{{ row }}</h2>
+          }
+          <div class="tier-games" cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="drop($event, row)">
+            @for (game of board()[row]; track game.bggId) {
+              <div class="tier-card" cdkDrag [cdkDragData]="game" [cdkDragStartDelay]="dragDelay"
+                   tabindex="0" role="group" [attr.aria-label]="game.name" [attr.data-game-id]="game.bggId"
+                   (keydown)="onCardKeydown($event, game)">
+                @if (game.thumbnail) {
+                  <img class="tier-card-image" [src]="game.thumbnail" alt="" draggable="false">
+                } @else {
+                  <div class="tier-card-image tier-card-no-image"><i class="bi bi-dice-5" aria-hidden="true"></i></div>
+                }
+                <div class="tier-card-name" [title]="game.name">{{ game.name }}</div>
+                <button type="button" class="tier-card-remove" [attr.aria-label]="'Remove ' + game.name" (click)="remove(game)">&times;</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    @if (!gameCount()) {
+      <p class="text-muted mt-2">Games you add below show up here, ready to drag into a tier.</p>
+    }
+
+    <h2 class="h4 mt-4">Add games</h2>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <app-game-search label="Search all board games" [busyId]="addingId()"
+                         (gameSelected)="addFromSearch($event)" (queryChanged)="clearAddMessages()">
+          @if (addNotice()) {
+            <div class="alert alert-info mt-3 mb-0">{{ addNotice() }}</div>
+          }
+          @if (addError()) {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">{{ addError() }}</div>
+          }
+        </app-game-search>
+      </div>
+
+      @if (auth.isSignedIn()) {
+        <div class="col-md-6">
+          <label class="form-label" for="myGamesFilter">From My Games</label>
+          @if (myGamesError()) {
+            <div class="alert alert-warning">
+              Your games could not be loaded.
+              <button type="button" class="btn btn-link alert-link p-0 align-baseline" (click)="loadMyGames()">Try again</button>
+            </div>
+          }
+          <input class="form-control" id="myGamesFilter" type="search" autocomplete="off" placeholder="Filter your games…"
+                 [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+          @if (filteredGames().length) {
+            <div class="list-group my-games mt-2">
+              @for (game of filteredGames(); track game.bggId) {
+                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+                        (click)="add([game])">
+                  @if (game.thumbnail) {
+                    <img class="my-games-image" [src]="game.thumbnail" alt="" loading="lazy">
+                  }
+                  {{ game.name }}
+                </button>
+              }
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="add(filteredGames())">
+              Add all {{ filteredGames().length }}
+            </button>
+          } @else if (!myGamesError()) {
+            <p class="text-muted mt-2 mb-0">No games to add here.</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
