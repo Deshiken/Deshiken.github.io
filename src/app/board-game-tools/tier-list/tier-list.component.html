@@ -25,29 +25,33 @@
 
     <div class="position-relative d-flex flex-wrap align-items-center gap-2 mb-3">
       @if (auth.isSignedIn()) {
-        <button type="button" class="btn btn-primary" [disabled]="saving() || !dirty()" (click)="save()">
+        <button type="button" class="btn btn-primary" [disabled]="busy() || !dirty()" (click)="save()">
           {{ saving() ? 'Saving…' : 'Save Tier List' }}
         </button>
         @if (savedLists().length) {
           <div class="dropdown">
             <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static"
-                    aria-expanded="false" [disabled]="saving()">My Tier Lists</button>
+                    aria-expanded="false" [disabled]="busy()">My Tier Lists</button>
             <ul class="dropdown-menu saved-lists">
               @for (list of savedLists(); track list.id) {
-                <li>
-                  <button type="button" class="dropdown-item" [class.active]="list.id === listId()"
+                <li class="d-flex">
+                  <button type="button" class="dropdown-item saved-list" [class.active]="list.id === listId()"
                           [attr.aria-current]="list.id === listId() ? 'true' : null" (click)="openSaved(list)">
                     <span class="d-block text-truncate">{{ list.name }}</span>
                     <small>Saved {{ list.updated_at | date: 'medium' }}</small>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger border-0 rounded-0" title="Delete"
+                          [attr.aria-label]="'Delete ' + list.name" (click)="deleteSaved(list)">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
                   </button>
                 </li>
               }
             </ul>
           </div>
         }
-        <button type="button" class="btn btn-outline-primary" [disabled]="saving()" (click)="startNew()">New Tier List</button>
+        <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="startNew()">New Tier List</button>
         @if (dirty() && isSaved()) {
-          <button type="button" class="btn btn-outline-primary" [disabled]="saving()" (click)="revert()">Discard Changes</button>
+          <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="revert()">Discard Changes</button>
         }
       }
       @if (gameCount()) {

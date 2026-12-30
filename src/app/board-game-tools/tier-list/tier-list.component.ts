@@ -60,7 +60,9 @@ export class TierListComponent {
   /** Whether the open list has been saved before. */
   readonly isSaved = computed(() => this.savedLists().some(list => list.id === this.listId()));
   saving = signal(false);
-  /** Why saving or opening a list failed. */
+  deleting = signal(false);
+  readonly busy = computed(() => this.saving() || this.deleting());
+  /** Why saving, opening or deleting a list failed. */
   listError = signal<string | null>(null);
 
   addingId = signal<number | null>(null);
@@ -159,20 +161,41 @@ export class TierListComponent {
   }
 
   async openSaved(list: TierListSummary): Promise<void> {
-    if (this.saving() || !this.confirmDiscard()) return;
+    if (this.busy() || !this.confirmDiscard()) return;
     await this.open(list.id);
   }
 
   startNew(): void {
-    if (this.saving() || !this.confirmDiscard()) return;
+    if (this.busy() || !this.confirmDiscard()) return;
     this.show(crypto.randomUUID(), '', emptyBoard());
     clearDraft();
     this.nameInput()?.nativeElement.focus();
   }
 
+  async deleteSaved(list: TierListSummary): Promise<void> {
+    if (this.busy() || !confirm(`Delete "${list.name}"? This can't be undone.`)) return;
+    const userId = this.loadedFor;
+    this.deleting.set(true);
+    this.listError.set(null);
+    try {
+      await this.tierLists.remove(list.id);
+      if (this.loadedFor !== userId) return;
+      this.savedLists.update(lists => lists.filter(l => l.id !== list.id));
+      if (this.listId() === list.id) { // it was open: start afresh
+        this.show(crypto.randomUUID(), '', emptyBoard());
+        clearDraft();
+      }
+    } catch (e) {
+      console.error(e);
+      if (this.loadedFor === userId) this.listError.set(`"${list.name}" could not be deleted. Please try again.`);
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   /** Goes back to the last saved version of the open list. */
   async revert(): Promise<void> {
-    if (!this.saving() && this.confirmDiscard()) await this.open(this.listId());
+    if (!this.busy() && this.confirmDiscard()) await this.open(this.listId());
   }
 
   private confirmDiscard(): boolean {
@@ -268,7 +291,7 @@ export class TierListComponent {
   }
 
   async save(): Promise<void> {
-    if (this.saving()) return;
+    if (this.busy()) return;
     const typedName = this.name();
     const name = typedName.trim();
     if (!name) {

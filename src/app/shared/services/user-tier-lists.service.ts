@@ -46,4 +46,9 @@ export class UserTierListsService {
     if (error) throw error;
     return summary;
   }
+
+  async remove(id: string): Promise<void> {
+    const { error } = await this.backend.require().from('user_tier_lists').delete().eq('id', id);
+    if (error) throw error;
+  }
 }

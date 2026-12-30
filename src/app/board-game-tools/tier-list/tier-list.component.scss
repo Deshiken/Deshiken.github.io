@@ -137,8 +137,12 @@
   max-width: 420px;
 }
 
+.saved-list {
+  min-width: 0; // lets long names truncate beside the delete button
+}
+
 .saved-lists {
-  width: 280px;
+  width: 320px;
   max-height: 320px;
   overflow-y: auto;
 }
