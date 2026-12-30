@@ -1,6 +1,6 @@
 import { Component, ElementRef, inject, ViewChild } from '@angular/core';
 import { SharedModule } from "src/app/shared/shared.module";
-import { Game, gameData, GameLength, GameType } from '../our-games/our-games/our-games-data';
+import { Game, gameData, GameLength, GameType } from '../my-games/my-games/my-games-data';
 import { RandomService } from 'src/app/shared/services/random.service';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { KeyValuePipe } from '@angular/common'; 

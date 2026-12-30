@@ -14,7 +14,7 @@ import { DraftResultsComponent } from './draft/draft-results/draft-results.compo
 import { DraftItemsComponent } from './draft/draft-items/draft-items.component';
 import { PointTrackerComponent } from './point-tracker/point-tracker.component';
 import { DiceRollerComponent } from './dice-roller/dice-roller.component';
-import { OurGamesComponent } from './our-games/our-games/our-games.component';
+import { MyGamesComponent } from './my-games/my-games/my-games.component';
 import { ChessTimerStartComponent } from './multiplayer-chess-timer/chess-timer-start/chess-timer-start.component';
 import { CdkDropList, CdkDrag } from '@angular/cdk/drag-drop';
 import { MultiplayerChessTimerComponent } from './multiplayer-chess-timer/multiplayer-chess-timer/multiplayer-chess-timer.component';
@@ -35,7 +35,7 @@ import { ReversePascalCasePipe } from "../shared/pipes/reverse-pascal-case.pipe"
     DraftItemsComponent,
     PointTrackerComponent,
     DiceRollerComponent,
-    OurGamesComponent,
+    MyGamesComponent,
     ChessTimerStartComponent,
     MultiplayerChessTimerComponent,
     PlayerTimePipe,

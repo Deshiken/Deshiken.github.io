@@ -4,16 +4,16 @@ import { AuthService } from '../../../shared/services/auth.service';
 import { UserGame, UserGamesService } from '../../../shared/services/user-games.service';
 import { AddGameModalComponent } from '../add-game-modal/add-game-modal.component';
 import { BggImportModalComponent } from '../bgg-import-modal/bgg-import-modal.component';
-import { Game, GameLength, gameData } from './our-games-data';
+import { Game, GameLength, gameData } from './my-games-data';
 
 @Component({
-    selector: 'app-our-games',
-    templateUrl: './our-games.component.html',
-    styleUrls: ['./our-games.component.scss'],
+    selector: 'app-my-games',
+    templateUrl: './my-games.component.html',
+    styleUrls: ['./my-games.component.scss'],
     standalone: false
 })
 
-export class OurGamesComponent implements OnInit {
+export class MyGamesComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly userGames = inject(UserGamesService);
   private readonly modalService = inject(NgbModal);

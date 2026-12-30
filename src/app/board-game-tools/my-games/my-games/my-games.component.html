@@ -11,13 +11,8 @@
     <span class="text-muted m-2"><a routerLink="/sign-in">Sign in</a> to add games or import them from BoardGameGeek.</span>
   }
 
-  <button class="btn btn-primary m-2">Save Game List</button>
-
   @if (loadError()) {
     <div class="alert alert-warning">{{ loadError() }}</div>
-  }
-  @if (importedGames()) {
-    <p class="text-muted">Showing your games.</p>
   }
 
   <div class="row d-flex justify-content-center">
